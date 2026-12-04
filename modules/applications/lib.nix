@@ -64,11 +64,13 @@ lib: with lib; rec {
     };
 
   # The filename stem for an object's rendered manifest: `<Kind>-<name>` with
-  # dots in the name replaced by dashes. `build/layout.nix` groups objects by this stem
+  # dots and colons in the name replaced by dashes (colons, common in RBAC
+  # names, are not valid in Windows filenames). `build/layout.nix` groups objects by this stem
   # (one YAML file per stem) and `yamls.nix` appends `.yaml` to detect collisions
   # with raw passthrough files; both MUST agree, so the policy lives here.
   #
   # Type:
   #   objectBaseName :: AttrSet -> String
-  objectBaseName = object: "${object.kind}-${replaceStrings [ "." ] [ "-" ] object.metadata.name}";
+  objectBaseName =
+    object: "${object.kind}-${replaceStrings [ "." ":" ] [ "-" "-" ] object.metadata.name}";
 }
