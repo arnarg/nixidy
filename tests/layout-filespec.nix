@@ -7,6 +7,7 @@ let
   nsSpec = byPath "myapp/Namespace-myapp.yaml";
   rawSpec = byPath "myapp/layout-extra.yaml";
   widgetSpec = byPath "myapp/Widget-shared.yaml";
+  colonSpec = byPath "myapp/Widget-system-aggregate-to-admin.yaml";
 in
 {
   applications.myapp = {
@@ -27,6 +28,12 @@ in
         metadata:
           name: shared
           namespace: alpha
+        ---
+        apiVersion: example.com/v1
+        kind: Widget
+        metadata:
+          name: system:aggregate-to-admin
+          namespace: myapp
       ''
     ];
   };
@@ -67,6 +74,11 @@ in
               "alpha"
               "zeta"
             ];
+      }
+      {
+        description = "colons in object names are replaced with dashes in the filename";
+        expression = colonSpec;
+        assertion = s: s != null;
       }
     ];
   };
