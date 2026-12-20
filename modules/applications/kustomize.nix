@@ -70,8 +70,7 @@ in
                     }
                     [
                       kustomize.buildKustomization
-                      builtins.readFile
-                      kube.fromYAML
+                      kube.fromYAMLFile
                       config.transformer
                     ];
               };
