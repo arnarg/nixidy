@@ -2,7 +2,7 @@
 # Environment-side emitters: the per-app render derivation (`renderApp`) and the
 # four packages built from it — `environmentPackage`, `activationPackage`,
 # `bootstrapPackage`, `extrasPackage`. All consume the FileSpec layout seam
-# (`config.build.layout`) plus `render.nix`'s `renderFile`.
+# (`config.build.layout`) plus `render.nix`'s `renderFiles`.
 #
 # Seam note: the activation post-process logic (the chained rule commands and
 # the up-front notice) lives in `apply.nix` because it shares `chainOf`/
@@ -18,20 +18,20 @@
 # that produced the FileSpecs. Callers pair key -> specs once, where the key is
 # in scope, and hand `renderApp` the already-selected `specs`.
 let
-  # Per-app render derivation: fold `render.renderFile` over the app's FileSpecs.
+  # Render one application from its FileSpecs.
   renderApp =
     {
       specs,
-      renderFile,
+      renderFiles,
     }:
     app:
     let
       writeManifests = ''
         set -e
-        out=$1
+        cd "$1"
 
       ''
-      + lib.concatStringsSep "\n" (map (renderFile app.output.path) specs);
+      + renderFiles app.output.path specs;
     in
     pkgs.stdenv.mkDerivation {
       inherit writeManifests;
@@ -64,10 +64,10 @@ in
   mkBootstrap =
     {
       specs,
-      renderFile,
+      renderFiles,
       bootstrapApp,
     }:
-    renderApp { inherit specs renderFile; } bootstrapApp;
+    renderApp { inherit specs renderFiles; } bootstrapApp;
 
   # linkFarm of all public apps' render derivations mounted at each
   # `app.output.path`, joined with `extrasPackage` via `symlinkJoin`. The app
@@ -76,7 +76,7 @@ in
   mkEnvironment =
     {
       env,
-      renderFile,
+      renderFiles,
       publicApps,
       extrasPackage,
     }:
@@ -86,7 +86,7 @@ in
           { app, specs }:
           {
             name = app.output.path;
-            path = renderApp { inherit specs renderFile; } app;
+            path = renderApp { inherit specs renderFiles; } app;
           }
         ) publicApps
       );

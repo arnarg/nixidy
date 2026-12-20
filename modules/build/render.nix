@@ -1,31 +1,41 @@
 { lib, pkgs }:
 {
-  # Shell fragment writing `spec` into $out, relative to the app's output.path.
-  # `path` is environment-root relative; the per-app derivation is mounted at
-  # `appOutputPath` by environmentPackage's linkFarm, so we strip the prefix and
-  # write the remainder — the mount re-applies it exactly once.
-  renderFile =
-    appOutputPath: spec:
+  renderFiles =
+    appOutputPath: specs:
     let
-      rel = lib.removePrefix "${appOutputPath}/" spec.path;
+      filename =
+        spec:
+        let
+          rel = lib.removePrefix "${appOutputPath}/" spec.path;
+        in
+        assert lib.assertMsg (
+          baseNameOf rel == rel && rel != "" && rel != "." && rel != ".."
+        ) "Invalid manifest filename: ${rel}";
+        rel;
+
+      # Each single-document file becomes one yq input document keyed by its filename.
+      singles = builtins.partition (s: lib.length (s.source.rendered or [ ]) == 1) specs;
+      document = s: builtins.toJSON { ${filename s} = builtins.head s.source.rendered; };
+      renderOther =
+        spec:
+        let
+          target = lib.escapeShellArg (filename spec);
+        in
+        if spec.source ? rawFile then
+          ''
+            cp -- ${lib.escapeShellArg "${spec.source.rawFile}"} ${target}
+          ''
+        else
+          ''
+            ${pkgs.yq-go}/bin/yq '.[] | split_doc' -P > ${target} <<'EOF'
+            ${builtins.toJSON spec.source.rendered}
+            EOF
+          '';
     in
-    if spec.source ? rawFile then
-      ''
-        echo "Writing ${rel}"
-        cp ${spec.source.rawFile} "$out/${rel}"
-      ''
-    else if lib.length spec.source.rendered == 1 then
-      ''
-        echo "Writing ${rel}"
-        cat <<'EOF' | ${pkgs.yq-go}/bin/yq -P > $out/${rel}
-        ${builtins.toJSON (builtins.head spec.source.rendered)}
-        EOF
-      ''
-    else
-      ''
-        echo "Writing ${rel}"
-        cat <<'EOF' | ${pkgs.yq-go}/bin/yq '.[] | split_doc' -P > $out/${rel}
-        ${builtins.toJSON spec.source.rendered}
-        EOF
-      '';
+    lib.optionalString (singles.right != [ ]) ''
+      ${pkgs.yq-go}/bin/yq -P -N --split-exp key '.[]' <<'EOF'
+      ${lib.concatMapStringsSep "\n---\n" document singles.right}
+      EOF
+    ''
+    + lib.concatMapStrings renderOther singles.wrong;
 }
