@@ -62,6 +62,14 @@ in
       };
     };
 
+    fromYAMLFile.testMultipleDocuments = {
+      expr = lib.kube.fromYAMLFile (pkgs.writeText "manifests.yaml" "a: 1\n---\n---\nb: \"true\"\n");
+      expected = [
+        { a = 1; }
+        { b = "true"; }
+      ];
+    };
+
     fromOctal = {
       testConvertToCorrectInteger = {
         expr = lib.kube.fromOctal "0555";

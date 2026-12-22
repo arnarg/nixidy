@@ -98,8 +98,7 @@ in
                     }
                     [
                       helm.buildHelmChart
-                      builtins.readFile
-                      kube.fromYAML
+                      kube.fromYAMLFile
                       config.transformer
                     ];
               };

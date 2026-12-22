@@ -1,4 +1,9 @@
-{ lib, config, ... }:
+{
+  lib,
+  config,
+  pkgs,
+  ...
+}:
 let
   layout = config.build.layout.myapp;
   byPath = p: lib.findFirst (s: s.path == p) null layout;
@@ -79,6 +84,20 @@ in
         description = "colons in object names are replaced with dashes in the filename";
         expression = colonSpec;
         assertion = s: s != null;
+      }
+      {
+        description = "single and multi-document files render together";
+        expression = pkgs.runCommand "check-layout" { nativeBuildInputs = [ pkgs.yq-go ]; } ''
+          cd ${config.build.environmentPackage}
+          test "$(yq '.data.FOO' ${cmSpec.path})" = bar
+          test "$(yq '.kind' ${nsSpec.path})" = Namespace
+          yq '.[] | split_doc' -P <<'EOF' | diff - ${widgetSpec.path}
+          ${builtins.toJSON widgetSpec.source.rendered}
+          EOF
+          cmp ${rawSpec.source.rawFile} ${rawSpec.path}
+          touch "$out"
+        '';
+        assertion = drv: builtins.pathExists drv;
       }
     ];
   };

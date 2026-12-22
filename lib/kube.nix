@@ -1,6 +1,7 @@
 {
   lib,
   klib,
+  pkgs,
   ...
 }:
 {
@@ -40,6 +41,21 @@
   fromYAML =
     # String with a yaml document.
     yaml: klib.fromYAML yaml;
+
+  /*
+    Parse the non-empty YAML documents in a file.
+
+    Type:
+      fromYAMLFile :: Path | Derivation -> [AttrSet]
+  */
+  fromYAMLFile =
+    file:
+    let
+      json = pkgs.runCommand "nixidy-from-yaml" { inherit file; } ''
+        ${pkgs.yq}/bin/yq -Ms . "$file" > "$out"
+      '';
+    in
+    builtins.filter (obj: obj != null) (builtins.fromJSON (builtins.readFile json));
 
   /*
     Parse an octal representation of a number and convert into a decimal number. This can be useful when having to represent permission bits in a resource as nix has no support for representing octal numbers.
