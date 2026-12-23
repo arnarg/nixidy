@@ -18,6 +18,28 @@ in
     # Dotted name exercises the sanitize (dot -> dash) path key.
     resources.secrets."x.y".stringData.x = "y";
     resources.configMaps.cm.data.FOO = "bar";
+    # Exercise the server-side apply flags for a non-empty CRD phase.
+    yamls = [
+      ''
+        apiVersion: apiextensions.k8s.io/v1
+        kind: CustomResourceDefinition
+        metadata:
+          name: widgets.example.com
+        spec:
+          group: example.com
+          names:
+            kind: Widget
+            plural: widgets
+          scope: Namespaced
+          versions:
+            - name: v1
+              served: true
+              storage: true
+              schema:
+                openAPIV3Schema:
+                  type: object
+      ''
+    ];
   };
 
   applications.test2 = {

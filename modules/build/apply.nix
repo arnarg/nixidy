@@ -132,13 +132,9 @@ rec {
           serverSideFlags = lib.optionalString serverSide (
             "--server-side" + lib.optionalString forceConflicts " --force-conflicts"
           );
-          stream =
-            if files == [ ] then
-              "printf -- '---\\n'"
-            else
-              lib.concatMapStringsSep "\n        printf -- '---\\n'\n        " applyFileStream files;
+          stream = lib.concatMapStringsSep "\n        printf -- '---\\n'\n        " applyFileStream files;
         in
-        ''
+        lib.optionalString (files != [ ]) ''
           echo "Applying ${class}"
           {
             ${stream}

@@ -20,6 +20,15 @@ in
     description = "Check that a namespace gets created when createNamespace is specified.";
     assertions = [
       {
+        description = "A namespace-only environment skips the empty CRD and manifest phases.";
+        expression = config.build._applyScript;
+        assertion =
+          s:
+          count (hasInfix "kubectl apply -f -") (splitString "\n" s) == 1
+          && hasInfix ''--prune-allowlist "core/v1/Namespace"'' s;
+      }
+
+      {
         description = "A namespace resource should be created when `createNamespace = true`.";
 
         expression = findFirst (
