@@ -16,6 +16,8 @@ When you run `nixidy apply`, it builds a nix package that contains all your Kube
 
 It uses `kubectl apply --prune` to apply the manifests. The `--prune` flag is used to remove any resources from the cluster that are no longer defined in your nixidy configuration. Specific labels are added to all resources to make pruning safe and effective.
 
+Empty categories are skipped. If you remove the last manifest from a category, any remaining resources in that category must be cleaned up manually.
+
 If you use [Post-processing](./postprocessing.md), any post-processing rules run here too, so `nixidy apply` deploys the same manifests as `nixidy switch`. Each object is streamed through its post-process command before being applied.
 
 /// warning
