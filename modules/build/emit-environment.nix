@@ -116,7 +116,10 @@ in
 
       installPhase =
         let
-          rsyncFlags = "--chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r --recursive --delete --copy-links";
+          # --checksum: Nix store files have normalized (epoch) mtimes, so rsync's
+          # default quick check (size + mtime) can skip changed files whose size
+          # stayed the same.
+          rsyncFlags = "--chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r --recursive --delete --copy-links --checksum";
 
           # No post-process rules: sync the built environment straight to the
           # target, skipping all work when nothing changed (excluding .revision,
